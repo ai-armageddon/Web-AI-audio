@@ -23,7 +23,7 @@
   // Handed to adapter hooks that must tell the site's elements from ours.
   const SITE_CTX = { btnClass: BTN_CLASS, nativeBtnAttr: NATIVE_BTN_ATTR };
   const PANEL_ID = 'cgpt-audio-hijacker-panel';
-  const SPEED_OPTIONS = [1, 1.25, 1.5, 1.75, 2];
+  const SPEED_OPTIONS = [1, 1.25, 1.5, 1.75, 2, 2.5, 3];
   const DEFAULT_SPEED = 1.5;
   const STORAGE_KEYS = {
     speed: 'preferredSpeed',

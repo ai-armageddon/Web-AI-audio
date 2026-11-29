@@ -13,7 +13,7 @@ Works on **ChatGPT**, **Grok**, and **Claude's website**. Site adapters handle r
 - **Zoom-Friendly Player** - An always-visible bottom player takes over in narrow or short windows; Play starts the latest reply when no audio is loaded
 - **Smart Audio Hijacking** - Takes over the site's own Read Aloud stream, so the voice is the site's and the controls are yours
 - **Real Timeline While Streaming** - Works the clip's true length out from the download, so the scrubber and total time are right long before the site knows them
-- **Playback Speed Control** - Click the speed pill to cycle 1x, 1.25x, 1.5x, 1.75x, or 2x (persists across sessions and sites)
+- **Playback Speed Control** - Click the speed pill to cycle through 1x, 1.25x, 1.5x, 1.75x, 2x, 2.5x, and 3x. Your choice persists across sessions and sites.
 - **Keyboard Shortcuts** - Play/pause, back 10s and forward 10s, configurable from the extension popup
 - **Position Memory** - Panel remembers where you dragged it (even after page reload)
 - **Modern UI** - Clean, glassmorphic design that follows the site's light/dark theme

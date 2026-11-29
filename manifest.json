@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Web-AI-audio",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "description": "Read Aloud controls for ChatGPT, Grok and Claude: a floating player with scrubbing, skip, loop and persistent playback speed.",
   "icons": {
     "16": "icons/icon16.png",
