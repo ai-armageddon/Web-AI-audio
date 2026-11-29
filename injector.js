@@ -196,7 +196,7 @@
   const origPlay = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function (...args) {
     try {
-      if (this.tagName === 'AUDIO') {
+      if (this.tagName === 'AUDIO' && !this.srcObject && site.shouldHijackAudio?.(this) !== false) {
         if (!this.isConnected && document.body) {
           this.style.display = 'none';
           this.setAttribute(ADOPTED_ATTR, '1');
@@ -220,4 +220,8 @@
     }
     return origPlay.apply(this, args);
   };
+
+  // A site may deliver speech outside HTMLMediaElement (for example, raw
+  // WebSocket packets). Its bridge can expose an ordinary audio element here.
+  page.install?.();
 })();

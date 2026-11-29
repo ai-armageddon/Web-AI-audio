@@ -46,7 +46,7 @@
    the composer while reading) is tagged by its adapter and hidden the same
    way; the extension's player takes its place. */
 [data-cgpt-ah-native],
-span:has(> [data-cgpt-ah-native]),
+span:has(> [data-cgpt-ah-native]):not(:has(> .cgpt-audio-hijacker-btn)),
 [data-cgpt-ah-native-player] {
   display: none !important;
 }

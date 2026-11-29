@@ -151,6 +151,7 @@
   // the tag survives the label changing between its states.
   function hideNativeReadAloud(row) {
     const native = findNativeReadAloudButton(row);
+    if (native?.hasAttribute('data-cgpt-ah-fallback')) return;
     if (native && !native.hasAttribute(NATIVE_BTN_ATTR)) native.setAttribute(NATIVE_BTN_ATTR, '');
   }
 
@@ -361,6 +362,7 @@
   /* ---------------- audio hijacking ---------------- */
 
   function hijackAudio(audio) {
+    if (audio.srcObject || SITE.shouldHijackAudio?.(audio) === false) return;
     if (audio.dataset.cgptHijacked) return;
     audio.dataset.cgptHijacked = '1';
 
@@ -1267,6 +1269,13 @@
     hijackExistingAudio(document.body);
     startObserver();
     startStorageWatcher();
+    document.addEventListener('cgpt-ah-audio-ready', (event) => {
+      if (event.target.tagName !== 'AUDIO') return;
+      hijackAudio(event.target);
+      clearBtnLoading();
+      showPanel();
+    });
+    document.addEventListener('cgpt-ah-audio-error', clearBtnLoading);
     document.addEventListener('keydown', handleKeyboardShortcut);
     maybeShowOnboarding(settings);
   }

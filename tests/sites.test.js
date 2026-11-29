@@ -8,6 +8,7 @@ const path = require('node:path');
 globalThis.__ahSites = [];
 require(path.join(__dirname, '..', 'sites', 'chatgpt.js'));
 require(path.join(__dirname, '..', 'sites', 'grok.js'));
+require(path.join(__dirname, '..', 'sites', 'claude.js'));
 const sites = globalThis.__ahSites;
 
 // Mirrors the lookup in content.js and injector.js.
@@ -49,6 +50,8 @@ test('every supported host resolves to exactly one adapter', () => {
   assert.equal(siteFor('chatgpt.com').id, 'chatgpt');
   assert.equal(siteFor('www.chatgpt.com').id, 'chatgpt');
   assert.equal(siteFor('grok.com').id, 'grok');
+  assert.equal(siteFor('claude.ai').id, 'claude');
+  assert.equal(siteFor('notclaude.ai'), undefined);
   assert.equal(siteFor('example.com'), undefined);
   // A lookalike host must not match by suffix.
   assert.equal(siteFor('notgrok.com'), undefined);
@@ -81,6 +84,58 @@ test('menu item patterns accept Read Aloud and reject the stop state', () => {
     assert.ok(site.readAloudMenuItem.test('  read aloud '), site.id);
     assert.ok(!site.readAloudMenuItem.test('Stop Reading'), site.id);
   }
+});
+
+/* ---------------- Claude ---------------- */
+
+test('claude: only native read-aloud action rows qualify, with fallback left accessible', () => {
+  const claude = siteFor('claude.ai');
+  const native = fakeElement({ attrs: { 'data-testid': 'action-bar-read-aloud' } });
+  native.matches = (selector) => selector === 'button[data-testid="action-bar-read-aloud"]';
+  const row = fakeElement({ descendants: [native] });
+  assert.ok(claude.isAssistantRowShape(row));
+  assert.equal(claude.findNativeReadAloudButton(row), native);
+  assert.ok(!claude.isAssistantRowShape(fakeElement()));
+  native.hasAttribute = (name) => name === 'data-cgpt-ah-fallback';
+  assert.ok(!claude.isAssistantRowShape(row));
+});
+
+test('claude: clip ownership persists while paused without affecting unrelated audio', () => {
+  const claude = siteFor('claude.ai');
+  const native = fakeElement({ attrs: { 'data-cgpt-ah-claude-clip': '42', 'data-state': 'paused' } });
+  native.matches = () => true;
+  const row = fakeElement({ descendants: [native] });
+  const audio = fakeElement({ attrs: { 'data-cgpt-ah-claude-clip': '42' } });
+  assert.ok(claude.rowOwnsAudio(row, audio));
+  assert.ok(!claude.isNativePlaying(native));
+  assert.ok(!claude.rowOwnsAudio(row, fakeElement()));
+  assert.ok(claude.shouldHijackAudio(audio));
+  assert.ok(!claude.shouldHijackAudio(fakeElement()));
+});
+
+test('claude: reply text comes from the nearest body and excludes action labels', () => {
+  const claude = siteFor('claude.ai');
+  const body = { textContent: 'A reply worth reading.' };
+  const owner = { tagName: 'DIV', querySelector: () => body };
+  const row = { parentElement: owner };
+  assert.equal(claude.assistantContentText(row, null, (node) => node.textContent), body.textContent);
+  body.textContent = '';
+  assert.equal(claude.assistantContentText(row, null, (node) => node.textContent), '');
+});
+
+test('manifest loads the Claude bridge in MAIN and exposes resources on each supported host', () => {
+  const manifest = require('../manifest.json');
+  for (const site of sites) {
+    const pattern = `https://${site.hosts[0]}/*`;
+    assert.ok(manifest.host_permissions.includes(pattern));
+    assert.ok(manifest.web_accessible_resources.some((entry) => entry.matches.includes(pattern)));
+    for (const entry of manifest.content_scripts) {
+      assert.ok(entry.matches.includes(pattern));
+      assert.ok(entry.js.includes(`sites/${site.id}.js`));
+    }
+  }
+  const main = manifest.content_scripts.find((entry) => entry.world === 'MAIN');
+  assert.ok(main.js.indexOf('sites/claude-audio.js') < main.js.indexOf('injector.js'));
 });
 
 /* ---------------- ChatGPT ---------------- */

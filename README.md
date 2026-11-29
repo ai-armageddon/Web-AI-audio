@@ -2,7 +2,7 @@
 
 A Chrome extension that gives the Read Aloud feature of AI chat sites a proper player: one-click access from every reply, and a floating controller with scrubbing, skip, loop and a playback speed that sticks.
 
-Works on **ChatGPT** and **Grok**. Each site is a small adapter, so adding another one is a single file.
+Works on **ChatGPT**, **Grok**, and **Claude's website**. Site adapters handle reply discovery; Claude also has a local speech-stream bridge.
 
 ![Extension Icon](icons/icon128.png)
 
@@ -25,8 +25,11 @@ Works on **ChatGPT** and **Grok**. Each site is a small adapter, so adding anoth
 | --- | --- | --- |
 | ChatGPT (`chatgpt.com`) | The native Read Aloud button in the reply's action row is replaced by the speaker button | Audio is a streamed AAC clip through a MediaSource; the extension keeps a minute of history so you can rewind |
 | Grok (`grok.com`) | The speaker button opens the reply's "More actions" menu and picks Read Aloud for you | Audio is a streamed WAV file; Grok's own mini player bar is hidden while the floating player is in charge |
+| Claude (`claude.ai`) | Replaces the native Read Aloud action under a reply | Captures the native speech WebSocket locally and streams it into the same player, with speed, ±10s skip, scrubbing and loop. Requires Claude's native Read Aloud button. Live account verification is still pending. |
 
-Sites without a native Read Aloud feature on the web (Claude, for example) are out of scope: the extension drives the site's own voice rather than bringing its own.
+Claude's Chrome sidebar and desktop/mobile apps are separate surfaces and are not supported by this extension. Chrome content scripts cannot be injected into another extension's own pages. Open a conversation on `claude.ai` to use this player. Live voice conversations are left alone.
+
+Claude's bridge supports native `pcm_16000` and `opus_48000_32` speech packets. It retains up to 64 MiB of incoming speech for seeking; forward skips are limited to audio already buffered. If takeover fails, the original Read Aloud control is restored. No API key or additional speech service is used.
 
 ## Screenshots
 
@@ -51,7 +54,9 @@ Beautiful floating panel with all playback controls.
 3. Open Chrome and navigate to `chrome://extensions`
 4. Enable **Developer mode** (toggle in top-right)
 5. Click **Load unpacked** and select the extracted folder
-6. Open `https://chatgpt.com` or `https://grok.com` and enjoy!
+6. Open `https://chatgpt.com`, `https://grok.com`, or `https://claude.ai`.
+
+After updating an existing unpacked installation, click **Reload** on Web-AI-audio in `chrome://extensions`, allow access to `claude.ai` if Chrome asks, and refresh the Claude tab. Click the speaker button beneath a reply to start.
 
 ## Usage
 
@@ -69,13 +74,14 @@ Beautiful floating panel with all playback controls.
 - **Button Injection**: Uses `MutationObserver` to detect new messages and inject speaker buttons where the adapter says the action row is
 - **Audio Hijacking**: Intercepts the site's native `<audio>` elements and routes control to the custom UI
 - **Detached Audio Support**: Patches `HTMLMediaElement.play()` to capture audio objects that never enter the DOM
+- **Claude Speech Bridge**: Observes the native Read Aloud WebSocket after a reply action, muxes its speech packets into WebM locally using Mediabunny, and pauses native playback before starting the controllable audio element. Claude's socket, credentials and voice settings are unchanged.
 - **Clip Length**: ChatGPT's length is counted from the ADTS frames of the synthesize download; Grok's comes from a Range request, whose `Content-Range` header reports the WAV's full size
 - **Storage**: Uses `chrome.storage.local` to persist speed, player style, shortcuts and panel position
 - **Pointer Events**: Emulates real user interactions for compatibility with the sites' Radix UI components
 
 ### Compatibility
-- ✅ Chrome 88+ (Manifest V3)
-- ✅ ChatGPT (chatgpt.com) and Grok (grok.com)
+- ✅ Current Chrome with Manifest V3 MAIN-world content scripts, MediaSource and WebCodecs support
+- ✅ ChatGPT (chatgpt.com), Grok (grok.com) and Claude (claude.ai, native Read Aloud required)
 - ✅ Every voice the site offers
 - ✅ Desktop and laptop browsers
 
@@ -95,9 +101,13 @@ cd Web-AI-audio
 
 ### Tests
 ```bash
+npm ci
+npm run build
 npm test
 ```
-The suite runs on Node's built-in test runner with no dependencies. It loads the site adapters exactly as the browser does and checks their pure logic: host resolution, the ADTS and WAV length parsers, the Grok Range probe against a mocked fetch, and which reply a clip belongs to.
+The suite runs on Node's built-in test runner. It checks adapter discovery, clip ownership, ADTS/WAV parsing, the Grok Range probe, Claude socket filtering, Opus timing, real WebM muxing and parsing, takeover, fallback and cleanup against simulated browser events. It does not replace a live Claude account test.
+
+`sites/claude-audio.js` is a checked-in browser bundle generated from `src/claude-audio.mjs`. Run `npm run build` after editing the source. The build also validates all declared scripts/resources and prepares `output/chrome/`: select that folder using **Load unpacked** in `chrome://extensions`. The repository root is also loadable. Chrome does not run npm or build source files during installation.
 
 ### Versioning
 The version in `manifest.json` follows the commit count: the minor number goes up by one every 3 commits, and the patch number counts the commits in between (commit 15 is `0.5.0`, commit 16 is `0.5.1`). Run `node version.js` before committing to set it.
@@ -117,7 +127,10 @@ Web-AI-audio/
 ├── injector.js            # Site-agnostic MAIN-world audio hooks
 ├── sites/
 │   ├── chatgpt.js         # ChatGPT adapter
-│   └── grok.js            # Grok adapter
+│   ├── grok.js            # Grok adapter
+│   ├── claude.js          # Claude reply adapter
+│   └── claude-audio.js    # Generated MAIN-world speech bridge
+├── src/claude-audio.mjs   # Speech bridge source
 ├── styles.css             # UI styles
 ├── popup.html/.css/.js    # Extension popup: player style, pill position, shortcuts
 ├── background.js          # Shows the style picker again after an update
@@ -147,7 +160,7 @@ Web-AI-audio/
 
 ### Extension Not Loading
 - **Verify Installation**: Ensure the extension is enabled in `chrome://extensions`
-- **Check Permissions**: Make sure it has access to `chatgpt.com` and `grok.com`
+- **Check Permissions**: Make sure it has access to `chatgpt.com`, `grok.com` and `claude.ai`
 - **Reload Extension**: Click the reload button in `chrome://extensions`
 
 ## Contributing
@@ -164,6 +177,8 @@ Contributions are welcome! Please feel free to submit issues and pull requests. 
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+The generated Claude bridge includes Mediabunny under MPL-2.0; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Acknowledgments
 

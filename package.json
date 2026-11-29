@@ -1,9 +1,16 @@
 {
   "name": "Web-AI-audio",
   "private": true,
-  "description": "Chrome extension: one-click Read Aloud with a floating player on ChatGPT and Grok.",
+  "description": "Chrome extension: Read Aloud with a floating player on ChatGPT, Grok and Claude.",
   "scripts": {
+    "build": "node scripts/build.mjs",
     "test": "node --test",
     "version": "node version.js"
+  },
+  "dependencies": {
+    "mediabunny": "1.66.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
   }
 }
